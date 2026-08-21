@@ -356,6 +356,11 @@ func (s *Service) Shutdown(ctx context.Context) error {
 		if watcherCancel != nil {
 			watcherCancel()
 		}
+		if s.coreManager != nil {
+			// Fork addition (quota-aware routing): unwire the usage
+			// poller; the affinity wrapper's Stop does not reach it.
+			coreauth.BindQuotaPoller(s.coreManager, nil)
+		}
 		if watcher := s.currentWatcher(); watcher != nil {
 			if err := watcher.Stop(); err != nil {
 				log.Errorf("failed to stop file watcher: %v", err)
