@@ -63,6 +63,9 @@ type routingRuntimeState struct {
 	sessionAffinitySubagents      bool
 	sessionAffinityRebindOn       string
 	sessionAffinityRebindOnModels []string
+	// quota carries the quota-aware strategy's parameters (fork addition;
+	// zero value under every other strategy).
+	quota quotaRuntimeParams
 }
 
 func (s routingRuntimeState) sameSelectorConfigExceptRebindOnModels(other routingRuntimeState) bool {
@@ -70,7 +73,8 @@ func (s routingRuntimeState) sameSelectorConfigExceptRebindOnModels(other routin
 		s.sessionAffinity == other.sessionAffinity &&
 		s.sessionAffinityTTL == other.sessionAffinityTTL &&
 		s.sessionAffinitySubagents == other.sessionAffinitySubagents &&
-		s.sessionAffinityRebindOn == other.sessionAffinityRebindOn
+		s.sessionAffinityRebindOn == other.sessionAffinityRebindOn &&
+		s.quota == other.quota
 }
 
 func (s routingRuntimeState) equal(other routingRuntimeState) bool {
@@ -94,6 +98,9 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
 		state.strategy = "weighted-round-robin"
 	case "fill-first", "fillfirst", "ff":
 		state.strategy = "fill-first"
+	case "quota-aware", "quotaaware", "quota":
+		state.strategy = "quota-aware"
+		state.quota = quotaRuntimeParamsFromConfig(cfg)
 	}
 	state.sessionAffinity = cfg.Routing.SessionAffinity
 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
@@ -134,6 +141,8 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
 		}
 	case "fill-first":
 		selector = &coreauth.FillFirstSelector{}
+	case "quota-aware":
+		selector = coreauth.NewQuotaAwareSelector(quotaPolicyFromParams(state.quota))
 	default:
 		selector = &coreauth.RoundRobinSelector{}
 	}
@@ -307,11 +316,15 @@ func (s *Service) applyManagerConfig(ctx context.Context, commit configCommit) b
 				existingAffinity.SetRebindOnModels(routingState.sessionAffinityRebindOnModels)
 				s.appliedRoutingState = &routingState
 			} else {
-				s.coreManager.SetSelector(newRoutingSelectorWithExisting(routingState, s.coreManager.Selector()))
+				routingSelector := newRoutingSelectorWithExisting(routingState, s.coreManager.Selector())
+				s.coreManager.SetSelector(routingSelector)
+				coreauth.BindQuotaPoller(s.coreManager, routingSelector)
 				s.appliedRoutingState = &routingState
 			}
 		} else {
-			s.coreManager.SetSelector(newRoutingSelectorWithExisting(routingState, s.coreManager.Selector()))
+			routingSelector := newRoutingSelectorWithExisting(routingState, s.coreManager.Selector())
+			s.coreManager.SetSelector(routingSelector)
+			coreauth.BindQuotaPoller(s.coreManager, routingSelector)
 			s.appliedRoutingState = &routingState
 		}
 	}

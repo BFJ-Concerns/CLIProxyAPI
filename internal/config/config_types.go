@@ -895,6 +895,10 @@ type RoutingConfig struct {
 	// Matching ignores case and thinking suffixes (e.g. "claude-fable-5-2(high)" matches
 	// "claude-fable-5-2"). Empty by default. Ignored when SessionAffinity is false.
 	SessionAffinityRebindOnModels []string `yaml:"session-affinity-rebind-on-models,omitempty" json:"session-affinity-rebind-on-models,omitempty"`
+
+	// Quota configures the "quota-aware" strategy (fork addition; see
+	// routing_quota.go).
+	Quota QuotaRoutingConfig `yaml:"quota,omitempty" json:"quota,omitempty"`
 }
 
 // OAuthModelAlias defines a model ID alias for a specific channel.
