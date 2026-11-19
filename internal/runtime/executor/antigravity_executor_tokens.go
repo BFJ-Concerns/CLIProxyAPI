@@ -28,7 +28,7 @@ const antigravityCountTokensMaxResponseBytes = 1 << 20
 
 // CountTokens counts tokens for the given request using the Antigravity API.
 func (e *AntigravityExecutor) CountTokens(ctx context.Context, auth *cliproxyauth.Auth, req cliproxyexecutor.Request, opts cliproxyexecutor.Options) (cliproxyexecutor.Response, error) {
-	req.Model = helps.ResolveAntigravityEffortVariant(req.Model, req.Payload, opts.SourceFormat.String())
+	req.Model = helps.ResolveAntigravityEffortVariant(auth, req.Model, req.Payload, opts.SourceFormat.String())
 	baseModel := thinking.ParseSuffix(req.Model).ModelName
 	if antigravityInTOSPause(e.cfg, auth) {
 		return cliproxyexecutor.Response{}, newAntigravityTOSPauseStatusErr()
