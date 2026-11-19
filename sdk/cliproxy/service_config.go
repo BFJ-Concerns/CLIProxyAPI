@@ -65,7 +65,8 @@ type routingRuntimeState struct {
 	sessionAffinityRebindOnModels []string
 	// quota carries the quota-aware strategy's parameters (fork addition;
 	// zero value under every other strategy).
-	quota quotaRuntimeParams
+	quota         quotaRuntimeParams
+	quotaStateDir string
 }
 
 func (s routingRuntimeState) sameSelectorConfigExceptRebindOnModels(other routingRuntimeState) bool {
@@ -74,7 +75,8 @@ func (s routingRuntimeState) sameSelectorConfigExceptRebindOnModels(other routin
 		s.sessionAffinityTTL == other.sessionAffinityTTL &&
 		s.sessionAffinitySubagents == other.sessionAffinitySubagents &&
 		s.sessionAffinityRebindOn == other.sessionAffinityRebindOn &&
-		s.quota == other.quota
+		s.quota == other.quota &&
+		s.quotaStateDir == other.quotaStateDir
 }
 
 func (s routingRuntimeState) equal(other routingRuntimeState) bool {
@@ -101,6 +103,9 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
 	case "quota-aware", "quotaaware", "quota":
 		state.strategy = "quota-aware"
 		state.quota = quotaRuntimeParamsFromConfig(cfg)
+		if !cfg.Home.Enabled {
+			state.quotaStateDir = cfg.AuthDir
+		}
 	}
 	state.sessionAffinity = cfg.Routing.SessionAffinity
 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
@@ -307,6 +312,11 @@ func (s *Service) applyManagerConfig(ctx context.Context, commit configCommit) b
 	if errContext := ctx.Err(); errContext != nil {
 		return false
 	}
+	s.applyRetryConfig(commit.cfg)
+	store := s.resolveCooldownStateStore(commit.cfg)
+	if !s.coreManager.ApplyConfigWithCooldownStateStore(ctx, commit.cfg, store) {
+		return false
+	}
 	routingState := normalizedRoutingRuntimeState(commit.cfg)
 	if s.appliedRoutingState == nil || !s.appliedRoutingState.equal(routingState) {
 		if s.appliedRoutingState != nil &&
@@ -317,21 +327,16 @@ func (s *Service) applyManagerConfig(ctx context.Context, commit configCommit) b
 				s.appliedRoutingState = &routingState
 			} else {
 				routingSelector := newRoutingSelectorWithExisting(routingState, s.coreManager.Selector())
-				s.coreManager.SetSelector(routingSelector)
 				coreauth.BindQuotaPoller(s.coreManager, routingSelector)
+				s.coreManager.SetSelector(routingSelector)
 				s.appliedRoutingState = &routingState
 			}
 		} else {
 			routingSelector := newRoutingSelectorWithExisting(routingState, s.coreManager.Selector())
-			s.coreManager.SetSelector(routingSelector)
 			coreauth.BindQuotaPoller(s.coreManager, routingSelector)
+			s.coreManager.SetSelector(routingSelector)
 			s.appliedRoutingState = &routingState
 		}
-	}
-	s.applyRetryConfig(commit.cfg)
-	store := s.resolveCooldownStateStore(commit.cfg)
-	if !s.coreManager.ApplyConfigWithCooldownStateStore(ctx, commit.cfg, store) {
-		return false
 	}
 	s.coreManager.SetOAuthModelAlias(commit.cfg.OAuthModelAlias)
 	return true
