@@ -3249,14 +3249,19 @@ func (s *Service) antigravityModelsAndCandidatesForHintsWithConfig(auth *coreaut
 	models := addAntigravityCatalogModelInfos(baseModels, hints, excluded, business)
 	models = synthesizeAntigravityDeprecatedModelInfos(models, staticModels, hints, excluded...)
 	models = applyAntigravityFetchedModelCapabilities(models, hints)
+	return s.prepareAntigravityRegistration(auth, cfg, models, excluded), candidates
+}
+
+func (s *Service) prepareAntigravityRegistration(auth *coreauth.Auth, cfg *config.Config, models []*ModelInfo, excluded []string) []*ModelInfo {
+	authKind := auth.AuthKind()
 	models = applyExcludedModels(models, excluded)
-	models = applyOAuthModelAliasForAuth(cfg, "antigravity", auth.AuthKind(), auth.Attributes, models)
+	models = applyOAuthModelAliasForAuth(cfg, "antigravity", authKind, auth.Attributes, models)
 	models = registry.FoldEffortVariantsUnless(models, func(ownName string) bool {
 		return len(applyExcludedModels([]*ModelInfo{{ID: ownName}}, excluded)) == 0
 	})
 	models = s.appendPluginModels("antigravity", models, excluded)
-	models = applyOAuthSettingsForAuth(cfg, "antigravity", auth.AuthKind(), models)
-	return applyModelPrefixes(models, auth.Prefix, cfg.ForceModelPrefix), candidates
+	models = applyOAuthSettingsForAuth(cfg, "antigravity", authKind, models)
+	return applyModelPrefixes(models, auth.Prefix, cfg.ForceModelPrefix)
 }
 
 func (s *Service) asyncProbeAntigravityCapabilities(ctx context.Context, auth *coreauth.Auth, providerKey string) {
