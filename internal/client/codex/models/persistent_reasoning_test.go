@@ -3,7 +3,10 @@ package models
 import (
 	"testing"
 
+	"github.com/MoeForge/moego/ojson"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/thinking"
+	_ "github.com/router-for-me/CLIProxyAPI/v8/internal/thinking/provider/codex"
 )
 
 func TestGPT63AstraPresentInEmbeddedCodexCatalogs(t *testing.T) {
@@ -74,5 +77,34 @@ func TestGPT63AstraPersistentReasoningLevelGatedByClientVersion(t *testing.T) {
 	}
 	if hasEffort(t, "0.143.9", "persistent") || hasEffort(t, "0.143.9", "ultra") {
 		t.Fatal("legacy client 0.143.9 should not advertise persistent or ultra reasoning effort")
+	}
+}
+
+func TestGPT63AstraThinkingAcceptsUltraAndPersistentEfforts(t *testing.T) {
+	var modelInfo *registry.ModelInfo
+	for _, m := range registry.GetCodexPlusModels() {
+		if m != nil && m.ID == "gpt-6.3-astra" {
+			modelInfo = m
+			break
+		}
+	}
+	if modelInfo == nil {
+		t.Fatal("codex-plus missing gpt-6.3-astra")
+	}
+
+	for _, effort := range []string{"ultra", "persistent"} {
+		t.Run("native_responses_"+effort, func(t *testing.T) {
+			body := []byte(`{"model":"gpt-6.3-astra","reasoning":{"effort":"` + effort + `"},"input":[{"type":"configuration_update","reasoning":{"effort":"` + effort + `"}}]}`)
+			out, errApply := thinking.ApplyThinkingWithModelInfoAndSummary(body, body, "gpt-6.3-astra", "codex", "codex", "codex", modelInfo, thinking.SummaryConfig{})
+			if errApply != nil {
+				t.Fatalf("ApplyThinking(%s) error = %v", effort, errApply)
+			}
+			if got := ojson.GetBytes(out, "reasoning.effort").String(); got != effort {
+				t.Fatalf("top-level reasoning.effort = %q, want %q; body=%s", got, effort, out)
+			}
+			if got := ojson.GetBytes(out, "input.0.reasoning.effort").String(); got != effort {
+				t.Fatalf("configuration_update reasoning.effort = %q, want %q; body=%s", got, effort, out)
+			}
+		})
 	}
 }

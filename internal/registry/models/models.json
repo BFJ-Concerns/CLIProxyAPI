@@ -4034,7 +4034,9 @@
           "medium",
           "high",
           "xhigh",
-          "max"
+          "max",
+          "ultra",
+          "persistent"
         ]
       },
       "supportedInputModalities": [
@@ -4493,7 +4495,9 @@
           "medium",
           "high",
           "xhigh",
-          "max"
+          "max",
+          "ultra",
+          "persistent"
         ]
       },
       "supportedInputModalities": [
@@ -4952,7 +4956,9 @@
           "medium",
           "high",
           "xhigh",
-          "max"
+          "max",
+          "ultra",
+          "persistent"
         ]
       },
       "supportedInputModalities": [
