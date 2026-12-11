@@ -70,6 +70,7 @@ func foldHomeEffortVariants(entries []homeModelEntry) []homeModelEntry {
 		variants := variantsOf[info.ID]
 		entry, own := byID[info.ID]
 		if !own {
+			registry.RememberFoldedHomeModel(info.ID)
 			entry = homeModelEntry{
 				id:                        info.ID,
 				modelName:                 info.ID,

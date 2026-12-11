@@ -57,10 +57,11 @@ func TestAntigravityExecutorSendsTheCatalogueIDForAModelsOwnName(t *testing.T) {
 	cases := []struct {
 		name, model, wantModel, level string
 		auth                          *cliproxyauth.Auth
+		home                          bool
 	}{
-		{"registered Claude", "claude-opus-5-5", "claude-opus-5-5-high", "low", auth},
-		{"registered Gemini", "gemini-4-hydrogen", "gemini-4-hydrogen-xhigh", "medium", auth},
-		{"unregistered Gemini", "gemini-4-hydrogen", "gemini-4-hydrogen-xhigh", "xhigh", unregistered},
+		{"registered Claude", "claude-opus-5-5", "claude-opus-5-5-high", "low", auth, false},
+		{"registered Gemini", "gemini-4-hydrogen", "gemini-4-hydrogen-xhigh", "medium", auth, false},
+		{"unregistered Gemini", "gemini-4-hydrogen", "gemini-4-hydrogen-xhigh", "xhigh", unregistered, true},
 	}
 	for _, tc := range cases {
 		for _, stream := range []bool{false, true} {
@@ -87,7 +88,7 @@ func TestAntigravityExecutorSendsTheCatalogueIDForAModelsOwnName(t *testing.T) {
 					}, nil
 				}))
 
-				executor := NewAntigravityExecutor(&config.Config{})
+				executor := NewAntigravityExecutor(&config.Config{Home: config.HomeConfig{Enabled: tc.home}})
 				payload := []byte(`{"contents":[{"role":"user","parts":[{"text":"Reply OK"}]}],"generationConfig":{"thinkingConfig":{"includeThoughts":true,"thinkingLevel":"` + tc.level + `"}}}`)
 				req := cliproxyexecutor.Request{Model: tc.model, Payload: payload}
 				opts := cliproxyexecutor.Options{
@@ -114,8 +115,8 @@ func TestAntigravityExecutorSendsTheCatalogueIDForAModelsOwnName(t *testing.T) {
 				if got := ojson.GetBytes(capturedBody, "model").String(); got != tc.wantModel {
 					t.Fatalf("upstream model = %q, want %q; body=%s", got, tc.wantModel, capturedBody)
 				}
-				if got := ojson.GetBytes(capturedBody, "request.generationConfig.thinkingConfig.thinkingLevel").String(); got != tc.level {
-					t.Fatalf("thinkingLevel = %q, want %q; body=%s", got, tc.level, capturedBody)
+				if got := ojson.GetBytes(capturedBody, "request.generationConfig.thinkingConfig.thinkingLevel").String(); got != strings.ToUpper(tc.level) {
+					t.Fatalf("thinkingLevel = %q, want %q; body=%s", got, strings.ToUpper(tc.level), capturedBody)
 				}
 			})
 		}

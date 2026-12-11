@@ -12,11 +12,11 @@ import (
 // Antigravity catalogue id that serves the requested effort, such as
 // "gemini-4-hydrogen-xhigh" for "gemini-4-hydrogen". It honours the
 // credential's registered models, including exclusions, aliases and prefixes.
-// For credentials without registered models, such as those dispatched by Home,
-// it uses the static catalogue. The effort comes from the model's thinking
-// suffix or the request body in sourceFormat. The returned id retains any
-// thinking suffix. Any other model is returned unchanged.
-func ResolveAntigravityEffortVariant(auth *cliproxyauth.Auth, model string, payload []byte, sourceFormat string) string {
+// In Home mode, for credentials without registered models, it uses the static
+// catalogue. The effort comes from the model's thinking suffix or the request
+// body in sourceFormat. The returned id retains any thinking suffix. Any other
+// model is returned unchanged.
+func ResolveAntigravityEffortVariant(auth *cliproxyauth.Auth, model string, payload []byte, sourceFormat string, homeEnabled bool) string {
 	if auth == nil {
 		return model
 	}
@@ -26,7 +26,9 @@ func ResolveAntigravityEffortVariant(auth *cliproxyauth.Auth, model string, payl
 	var variant string
 	var ok bool
 	if len(registered) == 0 {
-		variant, ok = registry.EffortVariantFor(registry.GetAntigravityModels(), suffix.ModelName, effort)
+		if homeEnabled {
+			variant, ok = registry.EffortVariantFor(registry.GetAntigravityModels(), suffix.ModelName, effort)
+		}
 	} else {
 		variant, ok = registry.RegisteredEffortVariantFor(registered, suffix.ModelName, effort)
 		// The conductor strips the credential's prefix before the executor

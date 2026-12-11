@@ -43,7 +43,7 @@ func TestAntigravityForcedPrefixOwnNameResolvesToTheCatalogueID(t *testing.T) {
 			modelRegistry.RegisterClient(auth.ID, "antigravity", models)
 			t.Cleanup(func() { modelRegistry.UnregisterClient(auth.ID) })
 
-			if got := helps.ResolveAntigravityEffortVariant(auth, tc.model, []byte(`{}`), "openai"); got != "gemini-4-hydrogen-xhigh" {
+			if got := helps.ResolveAntigravityEffortVariant(auth, tc.model, []byte(`{}`), "openai", false); got != "gemini-4-hydrogen-xhigh" {
 				t.Fatalf("ResolveAntigravityEffortVariant(%q) = %q, want gemini-4-hydrogen-xhigh", tc.model, got)
 			}
 		})
