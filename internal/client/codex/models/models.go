@@ -906,6 +906,12 @@ func sanitizeCodexClientReasoningMetadata(entry map[string]any, clientVersion st
 
 func normalizeCodexClientReasoningLevel(rawLevel string, clientVersion string) string {
 	level := strings.ToLower(strings.TrimSpace(rawLevel))
+	if level == "persistent" {
+		if supportsPersistentReasoningLevel(clientVersion) {
+			return level
+		}
+		return ""
+	}
 	if !supportsExtendedReasoningLevels(clientVersion) {
 		if _, ok := codexClientLegacyAllowedReasoningLevels[level]; !ok {
 			return ""
@@ -927,6 +933,21 @@ func supportsExtendedReasoningLevels(clientVersion string) bool {
 		return true
 	}
 	cmp, ok := compareDottedVersions(clientVersion, "0.144.0")
+	if !ok {
+		return true
+	}
+	return cmp >= 0
+}
+
+// supportsPersistentReasoningLevel reports whether clientVersion supports the
+// "persistent" reasoning effort level, which requires Codex CLI >= 0.177.0.
+// Empty or unparseable versions return true to preserve modern features.
+func supportsPersistentReasoningLevel(clientVersion string) bool {
+	clientVersion = strings.TrimSpace(clientVersion)
+	if clientVersion == "" {
+		return true
+	}
+	cmp, ok := compareDottedVersions(clientVersion, "0.177.0")
 	if !ok {
 		return true
 	}
@@ -1001,6 +1022,10 @@ func codexClientReasoningDescription(level string) string {
 		return "Extra high reasoning depth for complex problems"
 	case "max":
 		return "Maximum available reasoning depth for complex problems"
+	case "ultra":
+		return "Maximum reasoning with automatic task delegation"
+	case "persistent":
+		return "Keep working on long-running tasks"
 	default:
 		return level
 	}
