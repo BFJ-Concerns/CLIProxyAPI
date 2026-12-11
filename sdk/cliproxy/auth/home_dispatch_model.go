@@ -39,12 +39,15 @@ type homeModelCatalogueSource interface {
 // between calls belongs behind readHomeModelCatalogue, kept apart for each
 // caller, because Home offers each caller its own catalogue.
 func homeDispatchModel(ctx context.Context, client homeAuthDispatcher, routeModel string, headers http.Header, opts cliproxyexecutor.Options) string {
+	suffix := thinking.ParseSuffix(routeModel)
+	effort := thinking.ExtractReasoningEffort(opts.OriginalRequest, opts.SourceFormat.String(), routeModel)
+	if !homeModelMayBeFolded(suffix.ModelName, effort) {
+		return routeModel
+	}
 	catalogue, ok := readHomeModelCatalogue(ctx, client, headers)
 	if !ok {
 		return routeModel
 	}
-	suffix := thinking.ParseSuffix(routeModel)
-	effort := thinking.ExtractReasoningEffort(opts.OriginalRequest, opts.SourceFormat.String(), routeModel)
 	variant, ok := registry.EffortVariantFor(catalogue, suffix.ModelName, effort)
 	if !ok {
 		return routeModel
@@ -53,6 +56,29 @@ func homeDispatchModel(ctx context.Context, client homeAuthDispatcher, routeMode
 		return variant + "(" + suffix.RawSuffix + ")"
 	}
 	return variant
+}
+
+// homeModelMayBeFolded reports whether modelName could be an own name folded
+// from effort-named ids in Home's catalogue, so non-folded requests skip the
+// extra catalogue round-trip.
+func homeModelMayBeFolded(modelName, effort string) bool {
+	if registry.IsKnownFoldedHomeModel(modelName) {
+		return true
+	}
+	static := registry.GetAntigravityModels()
+	if _, ok := registry.EffortVariantFor(static, modelName, effort); ok {
+		return true
+	}
+	if idx := strings.LastIndex(modelName, "/"); idx >= 0 && idx+1 < len(modelName) {
+		tail := modelName[idx+1:]
+		if registry.IsKnownFoldedHomeModel(tail) {
+			return true
+		}
+		if _, ok := registry.EffortVariantFor(static, tail, effort); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // readHomeModelCatalogue asks Home for the catalogue it offers the caller

@@ -34,7 +34,7 @@ func TestResolveAntigravityEffortVariantMapsTheModelsOwnNameToItsCatalogueID(t *
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := ResolveAntigravityEffortVariant(auth, tc.model, []byte(tc.payload), "openai"); got != tc.want {
+			if got := ResolveAntigravityEffortVariant(auth, tc.model, []byte(tc.payload), "openai", false); got != tc.want {
 				t.Fatalf("ResolveAntigravityEffortVariant(%q) = %q, want %q", tc.model, got, tc.want)
 			}
 		})
@@ -48,18 +48,18 @@ func TestResolveAntigravityEffortVariantFollowsTheCredentialsRegistration(t *tes
 	excluded := registerAntigravityEffortVariants(t, "helps-effort-variant-excluded", []*registry.ModelInfo{
 		{ID: "gemini-4-hydrogen-xhigh", Thinking: &registry.ThinkingSupport{Levels: []string{"xhigh"}}},
 	})
-	if got := ResolveAntigravityEffortVariant(excluded, "claude-opus-5-5", []byte(`{}`), "openai"); got != "claude-opus-5-5" {
+	if got := ResolveAntigravityEffortVariant(excluded, "claude-opus-5-5", []byte(`{}`), "openai", false); got != "claude-opus-5-5" {
 		t.Fatalf("an own name the credential did not register was mapped to %q", got)
 	}
 
 	aliased := registerAntigravityEffortVariants(t, "helps-effort-variant-aliased", []*registry.ModelInfo{
 		{ID: "hydrogen-xhigh", MetadataModelID: "gemini-4-hydrogen-xhigh", Thinking: &registry.ThinkingSupport{Levels: []string{"xhigh"}}},
 	})
-	if got := ResolveAntigravityEffortVariant(aliased, "hydrogen", []byte(`{}`), "openai"); got != "gemini-4-hydrogen-xhigh" {
+	if got := ResolveAntigravityEffortVariant(aliased, "hydrogen", []byte(`{}`), "openai", false); got != "gemini-4-hydrogen-xhigh" {
 		t.Fatalf("aliased own name was mapped to %q, want the catalogue id", got)
 	}
 
-	if got := ResolveAntigravityEffortVariant(nil, "hydrogen", []byte(`{}`), "openai"); got != "hydrogen" {
+	if got := ResolveAntigravityEffortVariant(nil, "hydrogen", []byte(`{}`), "openai", false); got != "hydrogen" {
 		t.Fatalf("a request with no credential was mapped to %q", got)
 	}
 }

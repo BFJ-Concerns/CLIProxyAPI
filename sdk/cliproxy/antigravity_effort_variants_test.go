@@ -29,7 +29,7 @@ func TestAntigravityHomeLocalRegistrationResolvesFoldedNames(t *testing.T) {
 		{"claude-opus-5-5", "claude-opus-5-5"},
 		{"gemini-4-argon", "gemini-4-argon"},
 	} {
-		if got := helps.ResolveAntigravityEffortVariant(auth, tc.model, nil, "openai"); got != tc.want {
+		if got := helps.ResolveAntigravityEffortVariant(auth, tc.model, nil, "openai", true); got != tc.want {
 			t.Errorf("ResolveAntigravityEffortVariant(%q) = %q, want %q", tc.model, got, tc.want)
 		}
 	}

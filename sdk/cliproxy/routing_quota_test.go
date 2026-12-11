@@ -58,12 +58,12 @@ func TestQuotaRuntimeStateComparesByValue(t *testing.T) {
 	right.Routing.Quota.FableWeeklyRatio = &second
 	right.Routing.Quota.FableModelPrefixes = []string{" CLAUDE-FABLE"}
 	// Equal settings must yield equal state, or every reload would reinstall the selector.
-	if normalizedRoutingRuntimeState(quotaAwareConfig(left)) != normalizedRoutingRuntimeState(quotaAwareConfig(right)) {
+	if !normalizedRoutingRuntimeState(quotaAwareConfig(left)).equal(normalizedRoutingRuntimeState(quotaAwareConfig(right))) {
 		t.Fatal("equal quota settings produced different routing state")
 	}
 	changed := 0.3
 	right.Routing.Quota.FableWeeklyRatio = &changed
-	if normalizedRoutingRuntimeState(quotaAwareConfig(left)) == normalizedRoutingRuntimeState(quotaAwareConfig(right)) {
+	if normalizedRoutingRuntimeState(quotaAwareConfig(left)).equal(normalizedRoutingRuntimeState(quotaAwareConfig(right))) {
 		t.Fatal("a changed ratio left the routing state unchanged")
 	}
 }

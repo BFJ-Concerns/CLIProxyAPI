@@ -2,6 +2,7 @@ package registry
 
 import (
 	"strings"
+	"sync"
 )
 
 // effortOrder ranks the reasoning efforts a catalogue id can be named for,
@@ -368,4 +369,33 @@ func (r *ModelRegistry) GetAvailableModel(handlerType, modelID string) map[strin
 		addModelListDetails(model, listedModelInfo(registration), handlerType)
 	}
 	return model
+}
+
+var (
+	foldedHomeModelsMu sync.RWMutex
+	foldedHomeModels   = make(map[string]struct{})
+)
+
+// RememberFoldedHomeModel records an own name that Home's model listing folded
+// from effort-named ids so Home dispatch knows to inspect the catalogue for it.
+func RememberFoldedHomeModel(id string) {
+	key := strings.ToLower(strings.TrimSpace(id))
+	if key == "" {
+		return
+	}
+	foldedHomeModelsMu.Lock()
+	foldedHomeModels[key] = struct{}{}
+	foldedHomeModelsMu.Unlock()
+}
+
+// IsKnownFoldedHomeModel reports whether id was folded in a Home model listing.
+func IsKnownFoldedHomeModel(id string) bool {
+	key := strings.ToLower(strings.TrimSpace(id))
+	if key == "" {
+		return false
+	}
+	foldedHomeModelsMu.RLock()
+	_, ok := foldedHomeModels[key]
+	foldedHomeModelsMu.RUnlock()
+	return ok
 }
